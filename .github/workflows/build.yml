@@ -41,7 +41,7 @@ jobs:
       - name: Build and run parser tests (macOS)
         run: |
           clang -fobjc-arc -fblocks -Wall -Wextra -Wno-unused-parameter \
-            -framework Foundation \
+            -I tweaks/WXModMenu -framework Foundation \
             tweaks/WXModMenu/WXRevokeParser.m tests/test_revoke_parser.m \
             -o build/test_revoke_parser
           ./build/test_revoke_parser
