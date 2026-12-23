@@ -1,0 +1,6 @@
+downloads/
+build/
+work/
+__pycache__/
+*.pyc
+*.ipa
