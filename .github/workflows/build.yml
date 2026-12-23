@@ -55,7 +55,7 @@ jobs:
       - name: Unpack base IPA and inject
         run: |
           cd work
-          unzip -q base.ipa -d unpacked
+          unzip -oq base.ipa -d unpacked
           APP=$(pwd)/$(ls -d unpacked/Payload/*.app | head -1)
           echo "APP=$APP" >> "$GITHUB_ENV"
           mkdir -p "$APP/Frameworks/CydiaSubstrate.framework"
