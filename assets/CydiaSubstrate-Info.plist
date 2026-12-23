@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>org.coolstar.CydiaSubstrate</string>
+  <key>CFBundleName</key><string>CydiaSubstrate</string>
+  <key>CFBundleExecutable</key><string>CydiaSubstrate</string>
+  <key>CFBundlePackageType</key><string>FMWK</string>
+  <key>CFBundleVersion</key><string>0.9.7150</string>
+  <key>CFBundleShortVersionString</key><string>0.9.7150</string>
+  <key>MinimumOSVersion</key><string>15.0</string>
+  <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+</dict>
+</plist>

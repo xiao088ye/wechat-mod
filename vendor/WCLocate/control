@@ -1,0 +1,7 @@
+Package: wclocate
+Name: WCLocate
+Version: 4.0.0
+Description: 微信虚拟定位插件 — 地图选点、地点搜索、拖拽定位、海拔伪装、坐标纠偏
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 15.0)
+Architecture: iphoneos-arm64

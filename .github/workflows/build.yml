@@ -1,0 +1,99 @@
+name: Build injected WeChat IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      wechat_ipa_url:
+        description: Base unencrypted WeChat IPA URL
+        required: false
+        default: https://github.com/Taosky/unsigned-ipa-cn/releases/download/wechat_qy/WeChat_8.0.64_qy_HBB.ipa
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+
+      - name: Download base IPA
+        run: |
+          mkdir -p work
+          curl -L --fail --retry 3 -o work/base.ipa "${{ inputs.wechat_ipa_url || 'https://github.com/Taosky/unsigned-ipa-cn/releases/download/wechat_qy/WeChat_8.0.64_qy_HBB.ipa' }}"
+          ls -lh work/base.ipa
+
+      - name: Build WXModMenu.dylib
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          mkdir -p build
+          xcrun --sdk iphoneos clang \
+            -arch arm64 -miphoneos-version-min=15.0 \
+            -isysroot "$SDK" -dynamiclib -fobjc-arc -fblocks \
+            -Wall -Wextra -Wno-unused-parameter \
+            -framework Foundation -framework UIKit -framework CoreLocation -framework MapKit \
+            -install_name @executable_path/Frameworks/WXModMenu.dylib \
+            -o build/WXModMenu.dylib \
+            tweaks/WXModMenu/*.m
+          ls -lh build/WXModMenu.dylib
+
+      - name: Build and run parser tests (macOS)
+        run: |
+          clang -fobjc-arc -fblocks -Wall -Wextra -Wno-unused-parameter \
+            -framework Foundation \
+            tweaks/WXModMenu/WXRevokeParser.m tests/test_revoke_parser.m \
+            -o build/test_revoke_parser
+          ./build/test_revoke_parser
+
+      - name: Prepare plugins (sutuplus + ElleKit)
+        run: |
+          python3 scripts/extract_deb.py assets/sutuplus.deb build/sutu
+          python3 scripts/extract_deb.py assets/ellekit.deb build/elle
+          find build/sutu build/elle -name '*.dylib' | head -40
+
+      - name: Unpack base IPA and inject
+        run: |
+          cd work
+          unzip -q base.ipa -d unpacked
+          APP=$(pwd)/$(ls -d unpacked/Payload/*.app | head -1)
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          mkdir -p "$APP/Frameworks/CydiaSubstrate.framework"
+
+          cp ../build/WXModMenu.dylib "$APP/Frameworks/WXModMenu.dylib"
+          cp ../build/sutu/var/jb/Library/MobileSubstrate/DynamicLibraries/sutuplus.dylib "$APP/Frameworks/sutuplus.dylib"
+          lipo -thin arm64 ../build/elle/var/jb/usr/lib/libellekit.dylib -output "$APP/Frameworks/CydiaSubstrate.framework/CydiaSubstrate"
+          cp ../assets/CydiaSubstrate-Info.plist "$APP/Frameworks/CydiaSubstrate.framework/Info.plist"
+
+          rm -rf "$APP/PlugIns" "$APP/Watch"
+
+          # ProtobufLite.framework already loads @rpath/HBB.dylib, so replacing
+          # HBB.dylib is enough to load WXModMenu without patching the main binary.
+          cp ../build/WXModMenu.dylib "$APP/Frameworks/HBB.dylib"
+
+      - name: Ad-hoc sign
+        run: |
+          codesign --force --deep --sign - --timestamp=none "$APP"
+          codesign --verify --deep --strict "$APP" && echo "codesign ok"
+
+      - name: Package IPA
+        run: |
+          cd work/unpacked
+          zip -qry ../../WXModMenu-WeChat.ipa Payload
+          cd ../..
+          ls -lh WXModMenu-WeChat.ipa
+
+      - name: Verify IPA
+        run: |
+          python3 scripts/verify_ipa.py WXModMenu-WeChat.ipa --report build/verify_report.md
+          cat build/verify_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload IPA artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WXModMenu-WeChat-ipa
+          path: |
+            WXModMenu-WeChat.ipa
+            build/verify_report.md
+          retention-days: 7
