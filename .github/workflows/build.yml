@@ -32,7 +32,7 @@ jobs:
             -arch arm64 -miphoneos-version-min=15.0 \
             -isysroot "$SDK" -dynamiclib -fobjc-arc -fblocks \
             -Wall -Wextra -Wno-unused-parameter \
-            -framework Foundation -framework UIKit -framework CoreLocation -framework MapKit \
+            -framework Foundation -framework UIKit -framework CoreLocation -framework MapKit -framework CoreGraphics \
             -install_name @executable_path/Frameworks/WXModMenu.dylib \
             -o build/WXModMenu.dylib \
             tweaks/WXModMenu/*.m
